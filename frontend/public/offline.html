@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LifeGuard AI | Offline</title>
+    <style>
+      body {
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+        background: #f8fafc;
+        color: #162e28;
+        max-width: 520px;
+        margin: 14vh auto;
+        padding: 24px;
+      }
+      a {
+        color: #115e59;
+      }
+      :focus-visible {
+        outline: 3px solid #258d98;
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand.svg" width="48" alt="" />
+      <h1>You’re offline</h1>
+      <p>Reconnect to access your private workspace and save changes.</p>
+      <a href="/workspace">Try again</a>
+    </main>
+    <script>
+      try {
+        if (localStorage.getItem("lifeguard.publicLanguage") === "ta") {
+          document.documentElement.lang = "ta";
+          document.title = "LifeGuard AI | இணைய இணைப்பு இல்லை";
+          document.querySelector("h1").textContent = "இணைய இணைப்பு இல்லை";
+          document.querySelector("p").textContent =
+            "உங்கள் தனிப்பட்ட பணியிடத்தைத் திறக்கவும் மாற்றங்களைச் சேமிக்கவும் இணையத்துடன் மீண்டும் இணையுங்கள்.";
+          document.querySelector("a").textContent = "மீண்டும் முயற்சி செய்";
+        }
+      } catch {}
+    </script>
+  </body>
+</html>
