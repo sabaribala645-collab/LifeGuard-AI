@@ -1,0 +1,105 @@
+name: lifeguard-ai
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: infrastructure/api.Dockerfile
+  environment: &backend-env
+    DATABASE_URL: postgresql+psycopg://lifeguard:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/lifeguard
+    DATA_DIR: /data
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    APP_ENV: ${APP_ENV:-development}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-1025}
+    SMTP_STARTTLS: "${SMTP_STARTTLS:-false}"
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-lifeguard@example.test}
+    REQUIRE_EMAIL_VERIFICATION: "${REQUIRE_EMAIL_VERIFICATION:-false}"
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    VAULT_STORAGE: ${VAULT_STORAGE:-local}
+    S3_BUCKET: ${S3_BUCKET:-}
+    S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+    AWS_REGION: ${AWS_REGION:-}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    AI_PROVIDER: ${AI_PROVIDER:-disabled}
+    AI_ALLOW_HOSTED: "${AI_ALLOW_HOSTED:-false}"
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:3b}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+  volumes:
+    - documents:/data
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: lifeguard
+      POSTGRES_USER: lifeguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeguard -d lifeguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit:v1.24
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+  migrate:
+    <<: *backend
+    profiles: [app]
+    command: ["alembic","upgrade","head"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    profiles: [app]
+    ports:
+      - "127.0.0.1:${API_PORT:-8100}:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/api/v1/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  worker:
+    <<: *backend
+    profiles: [app]
+    command: ["python","-m","backend.worker.main"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: infrastructure/web.Dockerfile
+      args:
+        API_ORIGIN: http://api:8100
+    environment:
+      API_ORIGIN: http://api:8100
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
+volumes:
+  postgres:
+  documents:
