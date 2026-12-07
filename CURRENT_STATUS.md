@@ -36,3 +36,5 @@ Two integration defects found during acceptance were fixed. Newly added assets a
 - Next validation task: build the supplied Compose application images on a host with sufficient free disk, then repeat the synthetic renewal, worker and restore tests against that container stack. Run provider-specific acceptance only after configuring the intended services.
 
 See README.md for installation, application commands, demo instructions and the links to detailed operational guidance.
+
+The explicit-login feature changes registration to require a separate sign-in. Eight identity integration tests passed on SQLite, including the new unauthenticated registration assertions. Updated English and Tamil Playwright flows exercise login before onboarding and return to the workspace on later sign-ins.

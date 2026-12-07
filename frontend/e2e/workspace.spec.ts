@@ -10,6 +10,13 @@ test("a new user confirms an onboarding suggestion and signs back into the same 
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/login\?registered=1$/);
+  await expect(page.getByRole("status")).toHaveText("Account created. Sign in to continue.");
+  expect((await page.request.get("/api/me")).status()).toBe(401);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page).toHaveURL(/onboarding/);
   await page.getByLabel("Subscriptions", { exact: true }).check();
   await page.getByRole("button", { name: "Review suggestions" }).click();
   await page.getByLabel("Review subscription renewal").fill("2030-10-01");
@@ -87,6 +94,8 @@ test("review and renew a private insurance PDF through the vault",async({page})=
 });
 
 test("access to the workspace requires a signed-in session",async({page})=>{
+ await page.goto("/onboarding");
+ await expect(page).toHaveURL(/login/);
  await page.goto("/workspace");
  await expect(page).toHaveURL(/login/);
  expect((await page.request.get("/api/documents")).status()).toBe(401);

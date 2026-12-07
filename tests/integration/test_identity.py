@@ -33,7 +33,13 @@ def register(client, name):
     password = secrets.token_urlsafe(18)
     response = client.post("/api/auth/register", json={"name": name, "email": f"{name}@example.org", "password": password})
     assert response.status_code == 201, response.text
-    me = response.json()
+    assert response.json() == {"verification_required": False}
+    assert "set-cookie" not in response.headers
+    assert client.get("/api/me").status_code == 401
+    login = client.post("/api/auth/login", json={"email":f"{name}@example.org", "password":password})
+    assert login.status_code == 200
+    me = login.json()
+    assert me["onboarding_complete"] is False
     client.headers["X-CSRF-Token"] = me["csrf_token"]
     return me, password
 

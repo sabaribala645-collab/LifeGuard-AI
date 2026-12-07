@@ -23,13 +23,16 @@ test("Tamil landing, registration and onboarding preserve the workspace preferen
   await page.getByRole("link", { name: "தொடங்கு", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ta");
   await page.getByLabel("உங்கள் பெயர்").fill("மாதிரி");
-  await page
-    .getByLabel("மின்னஞ்சல் முகவரி")
-    .fill("language-" + crypto.randomUUID() + "@example.org");
-  await page
-    .locator("input[name=password]")
-    .fill("Browser-" + crypto.randomUUID());
+  const email = "language-" + crypto.randomUUID() + "@example.org";
+  const password = "Browser-" + crypto.randomUUID();
+  await page.getByLabel("மின்னஞ்சல் முகவரி").fill(email);
+  await page.locator("input[name=password]").fill(password);
   await page.getByRole("button", { name: "கணக்கை உருவாக்கு" }).click();
+  await expect(page).toHaveURL(/\/login\?registered=1$/);
+  await expect(page.getByRole("status")).toHaveText("கணக்கு உருவாக்கப்பட்டது. தொடர உள்நுழையவும்.");
+  await page.getByLabel("மின்னஞ்சல் முகவரி").fill(email);
+  await page.locator("input[name=password]").fill(password);
+  await page.getByRole("button", {name:"உள்நுழை",exact:true}).click();
   await expect(
     page.getByRole("heading", { name: "எவற்றை நிர்வகிக்கிறீர்கள்?" }),
   ).toBeVisible();

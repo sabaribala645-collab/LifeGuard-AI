@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ArrowRight } from "lucide-react";
 import {
@@ -9,7 +9,7 @@ import {
   saveNewWorkspaceLanguage,
 } from "@/lib/public-language";
 import { Brand } from "@/lib/brand";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 const suggestions = [
   ["Documents", "Review driving licence expiry", "expiry"],
   ["Vehicles", "Schedule vehicle maintenance", "maintenance"],
@@ -27,6 +27,21 @@ export default function Onboarding() {
     [dates, setDates] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [authorized, setAuthorized] = useState(false);
+  useEffect(() => {
+    let current = true;
+    api<{ onboarding_complete: boolean }>("/me").then((me) => {
+      if (!current) return;
+      if (me.onboarding_complete) router.replace("/workspace");
+      else setAuthorized(true);
+    }).catch((err: unknown) => {
+      if (!current) return;
+      if (err instanceof ApiError && err.status === 401) router.replace("/login");
+      else setError(err instanceof Error ? err.message : "Request failed. Please try again.");
+    });
+    return () => { current = false; };
+  }, [router]);
+
   async function save(skip = false) {
     setBusy(true);
     setError("");
@@ -50,6 +65,11 @@ export default function Onboarding() {
       setBusy(false);
     }
   }
+  if (!authorized) return (
+    <main className="lg-onboard" lang={language}><p role={error ? "alert" : "status"}>
+      {t(error || "Working…")}
+    </p></main>
+  );
   return (
     <main className="lg-onboard" lang={language}>
       <div className="lg-public-mast">

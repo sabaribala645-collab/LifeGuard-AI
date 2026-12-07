@@ -8,6 +8,9 @@ async function newUser(page: Page, name: string) {
     data: { name, email, password },
   });
   expect(response.status()).toBe(201);
+  expect((await page.request.get("/api/me")).status()).toBe(401);
+  const login = await page.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status()).toBe(200);
   return { email, password };
 }
 test("reviewing a renewed document closes its old obligation and retains its versions", async ({

@@ -175,6 +175,7 @@ const tamil: Record<string, string> = {
   "Verify your email to sign in": "உள்நுழைய மின்னஞ்சலை உறுதிப்படுத்தவும்",
   "If your account is eligible, check your email for the code.": "உங்கள் கணக்கு தகுதியானதாக இருந்தால், குறியீட்டிற்கு உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும்.",
   "Password changed. Sign in with your new password.": "கடவுச்சொல் மாற்றப்பட்டது. புதிய கடவுச்சொல்லுடன் உள்நுழையவும்.",
+  "Account created. Sign in to continue.": "கணக்கு உருவாக்கப்பட்டது. தொடர உள்நுழையவும்.",
   "Email verified. Sign in to continue.": "மின்னஞ்சல் உறுதிப்படுத்தப்பட்டது. தொடர உள்நுழையவும்.",
   "Account email delivery is not configured": "கணக்கிற்கான மின்னஞ்சல் சேவை அமைக்கப்படவில்லை",
   "Account email delivery is unavailable": "கணக்கிற்கான மின்னஞ்சல் சேவை தற்போது கிடைக்கவில்லை",

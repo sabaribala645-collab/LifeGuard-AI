@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .core import (
-    AccountToken, AuditEvent, Base, Context, Invitation, LoginSession, Member, RateBucket,
+    AccountToken, AuditEvent, Base, Context, Invitation, LoginSession, Member, Preference, RateBucket,
     User, Workspace, audit, digest, get_context, get_db, login_session, now, token, uid,
 )
 
@@ -105,7 +105,9 @@ def identity(db: Session, session: LoginSession) -> dict:
     rows = db.execute(select(Workspace, Member.role).join(Member).where(Member.user_id == user.id).order_by(Workspace.kind.desc(), Workspace.name))
     workspaces = [dict(id=w.id, name=w.name, kind=w.kind, role=role) for w, role in rows]
     role = next((w["role"] for w in workspaces if w["id"] == session.workspace_id), None)
+    preference = db.get(Preference, user.id)
     return dict(id=user.id, name=user.name, email=user.email, verified=user.verified, demo=user.demo,
+                onboarding_complete=bool(preference and preference.onboarding_complete),
                 workspace_id=session.workspace_id, role=role, workspaces=workspaces, csrf_token=session.csrf)
 
 
@@ -131,7 +133,7 @@ def me(record: LoginSession = Depends(login_session), db: Session = Depends(get_
 
 
 @router.post("/auth/register", status_code=201)
-def register(body: Registration, request: Request, response: Response, db: Session = Depends(get_db)):
+def register(body: Registration, request: Request, db: Session = Depends(get_db)):
     limit(db, request, "register", 15)
     user = User(id=uid(), name=body.name.strip(), email=str(body.email).casefold(), password_hash=hasher.hash(body.password))
     db.add(user)
@@ -142,11 +144,11 @@ def register(body: Registration, request: Request, response: Response, db: Sessi
         raise HTTPException(409, "This email is already registered")
     workspace = create_workspace(db, user, "personal", "Personal workspace")
     audit(db, Context(user.id, workspace.id, "owner"), "account.registered", user.id)
-    if os.getenv("REQUIRE_EMAIL_VERIFICATION", "").lower() == "true":
+    verification_required = os.getenv("REQUIRE_EMAIL_VERIFICATION", "").lower() == "true"
+    if verification_required:
         send_challenge(db, user, "verify")
-        db.commit()
-        return {"verification_required": True}
-    return start_session(db, user, workspace.id, request, response)
+    db.commit()
+    return {"verification_required": verification_required}
 
 
 @router.post("/auth/login")

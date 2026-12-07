@@ -8,3 +8,5 @@
 | PostgreSQL in deployment, SQLite for quick local use | Portable demos work without an external service. Concurrency claims require separate PostgreSQL validation. |
 | Paid AI disabled by default | Extraction and responsibility tracking remain usable with deterministic parsing and manual review. |
 | Always-on worker | Durable queued reminders survive restarts. A sleeping web request handler cannot provide predictable reminders. |
+
+Registration creates the account and personal workspace. Explicit credential login issues the session cookie and returns persisted onboarding status. Email verification, when enabled, must finish before login.

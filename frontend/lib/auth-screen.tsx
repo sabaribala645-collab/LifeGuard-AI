@@ -8,7 +8,6 @@ import { api } from "./api";
 import {
   usePublicLanguage,
   LanguageButton,
-  saveNewWorkspaceLanguage,
 } from "./public-language";
 import { Brand } from "./brand";
 type Mode = "login" | "register" | "forgot" | "reset" | "verify" | "resend";
@@ -28,12 +27,12 @@ const labels: Record<Mode, string> = {
   verify: "Verify email",
   resend: "Send verification code",
 };
-export function AuthScreen({ initial }: { initial: Mode }) {
+export function AuthScreen({ initial, initialNote = "" }: { initial: Mode; initialNote?: string }) {
   const router = useRouter();
   const { t, language } = usePublicLanguage();
   const [mode, setMode] = useState(initial),
     [error, setError] = useState(""),
-    [note, setNote] = useState(""),
+    [note, setNote] = useState(initialNote),
     [busy, setBusy] = useState(false),
     [visible, setVisible] = useState(false);
   function change(next: Mode) {
@@ -51,16 +50,19 @@ export function AuthScreen({ initial }: { initial: Mode }) {
       const result = await api<{
         verification_required?: boolean;
         message?: string;
+        onboarding_complete?: boolean;
       }>("/auth/" + mode, { method: "POST", body: JSON.stringify(values) });
       if (result.verification_required) {
         setMode("verify");
         setNote("Enter the code sent to your email.");
-      } else if (mode === "login" || mode === "register") {
-        if (mode === "register" && language === "ta") {
-          // Onboarding repeats this update, so a failed preference write cannot strand the new account.
-          await saveNewWorkspaceLanguage(language).catch(() => undefined);
-        }
-        router.push(mode === "register" ? "/onboarding" : "/workspace");
+      } else if (mode === "register") {
+        router.replace("/login?registered=1");
+        return;
+      } else if (mode === "verify") {
+        router.replace("/login?verified=1");
+        return;
+      } else if (mode === "login") {
+        router.replace(result.onboarding_complete ? "/workspace" : "/onboarding");
         return;
       } else {
         setNote(result.message || "Saved.");
