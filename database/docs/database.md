@@ -1,0 +1,7 @@
+# Database design
+
+PostgreSQL is the deployment database. SQLite is an optional local developer mode. See the generated column reference in data-dictionary.md and the relationship overview in er-diagram.md. UUID strings identify most domain records; membership, permissions and other relationship tables use composite uniqueness or composite primary keys. Session and invitation tokens are represented by digests. Money columns use fixed decimal precision. Administrative dates use SQL DATE; event instants use timezone-aware timestamps or documented epoch values.
+
+Workspace/owner indexes support isolation and a (workspace_id, due_date) index supports the agenda. Jobs have a run_at index and a uniqueness constraint per deadline and interval. A document version is unique within its parent version number, and scoped digest uniqueness is enforced. Use explicit relationship rows for activity documents, supporting obligation documents and prerequisite edges. Computed findings and finance projections should be regenerated from source records.
+
+Run migrations before starting the API or worker. Inspect sequential upgrade behavior and run alembic check on PostgreSQL. Cyclic links require particular care during initial creation and downgrade. Generate candidate revisions from current metadata, review operations by hand, test against populated records and commit the frozen revision. Keep database backups and private object snapshots aligned.
