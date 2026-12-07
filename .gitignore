@@ -20,3 +20,8 @@ artifacts/
 .next-build/
 .next-*
 frontend/public/downloads/
+*.pem
+*.key
+*.p12
+*.pfx
+.secrets/

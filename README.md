@@ -55,3 +55,7 @@ Run `python scripts/manage.py test` for Python tests, frontend lint, type checki
 | scripts and .agents/skills | Development commands and repository-local development workflows |
 
 [Architecture](docs/architecture/architecture.md) · [Requirements traceability](docs/requirements/requirements-traceability-matrix.md) · [Privacy and governance](docs/security/data-governance.md) · [Deployment](docs/deployment/deployment.md) · [Backup and restore](docs/deployment/backup-restore.md)
+
+### VS Code tasks
+
+Open the repository root in VS Code and select **Terminal → Run Task**. On a fresh checkout run **LifeGuard setup**, **LifeGuard infra** and **LifeGuard migrate** in order. Start **LifeGuard api**, **LifeGuard worker** and **LifeGuard web** in separate task terminals. Run **LifeGuard test** for backend tests and frontend checks. The setup task generates a private local .env. Supply provider credentials through that file locally and the platform's secret settings in hosted environments.
