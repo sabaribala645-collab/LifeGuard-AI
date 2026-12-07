@@ -1,0 +1,3 @@
+# Assisted workflows
+
+The vault first extracts text locally, parses labelled dates and surfaces evidence and ambiguities. The user can correct candidates before confirmation. The assistant retrieves context under the current session and workspace, then can use an explicitly configured provider. Keep the input record set small and treat every document sentence as data. Never expose raw SQL execution or account actions as model tools. An unsupported question or absent provider should leave users able to inspect and edit the underlying records. Provider evaluation and external-delivery evidence belong in docs/testing/ai-evaluation.md and CURRENT_STATUS.md.

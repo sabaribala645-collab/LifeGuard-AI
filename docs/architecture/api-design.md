@@ -1,0 +1,3 @@
+# REST API
+
+Open /api/openapi.json on the API process for the version-specific contract and /api/docs for interactive documentation. Use /api/v1 for versioned clients. Browser requests use the same-origin /api alias. Send the session cookie automatically and include the CSRF header from /api/me on authenticated state changes. Handle 401 by prompting for login, 403 by showing the denied action, 404 by removing stale references and 422 by surfacing field validation. Render server errors and provide an explicit retry before repeating money or renewal writes. Inspect endpoint schemas before building external clients.

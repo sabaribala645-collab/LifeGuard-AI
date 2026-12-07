@@ -1,0 +1,3 @@
+# Interface flows
+
+The landing page explains the product and routes to an isolated demo or registration. Onboarding can collect relevant categories and suggest responsibilities. The dashboard groups urgent responsibilities, links to evidence and upcoming dates. Use the agenda for temporal ordering and the action center for triage. The vault separates upload, evidence inspection and explicit confirmation. The readiness report should expose a concrete activity, affected dependency, date and next action. Family membership and document sharing actions must communicate the specific recipients and records involved.
