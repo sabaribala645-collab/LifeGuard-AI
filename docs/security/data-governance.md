@@ -1,0 +1,13 @@
+# Data governance and Indian privacy review
+
+The Digital Personal Data Protection Act, 2023 describes obligations around notice, consent and withdrawal, safeguards and breach intimation, children's data, correction and erasure, and grievance redressal. Section 1(2) provides for commencement by notification. The operating entity should map provisions, subsequent rules and effective dates for its release before enabling public onboarding. Record the data fiduciary, processors, purposes, transfer destinations, consent text and grievance contact. This engineering review is limited to the Act text accessed on 7 December 2026. [Official Act (PDF)](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf)
+
+Treat financial, family, emergency and health entries as sensitive product data. Default originals to private storage and support tracking dates without retaining the original. Never require banking credentials, OTPs, Aadhaar or PAN for ordinary tracking. Export only records the requester is entitled to retrieve. Deletion needs to cover SQL rows, object bytes, provider logs and backup expiration. Maintain a documented retention schedule for each class, including a justified retention period for audit records and access to backup restoration.
+
+Unresolved release decisions include age assurance and guardian consent, accessible notice translations, processor contracts, breach timelines under current rules, backup expiry, a human grievance route, data residency and export redaction. Confirm current rules and notifications with qualified local counsel and verify each resulting control with synthetic accounts.
+
+## Implemented retention
+
+The worker expires login sessions after seven days, invitations after one day and verification/reset codes after thirty minutes. Rate counters expire at the next quarter-hour. The scheduler removes disposable demo accounts in bounded batches after seven days by default. Set DEMO_RETENTION_DAYS to adjust this local product policy. Regular account records are retained until a confirmed deletion. Deleting an account removes its owned workspaces, including family records within those workspaces. Blob removal is queued in the SQL transaction and retried by the worker after commit. Database backups and external provider retention require a deployment-specific operator policy.
+
+The account export includes scoped database metadata, profile preferences, responsibility history, monetary receipts, case events and document metadata. Download retained original documents from the authenticated vault. Credentials, push subscriptions and storage keys stay outside the export.

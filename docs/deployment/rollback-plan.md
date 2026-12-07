@@ -1,0 +1,3 @@
+# Rollback
+
+Retrieve the last known compatible web/API/worker image tags and migration revision. Preserve the failing deployment logs and take a new snapshot. Stop the worker and quiesce writes before any schema rollback. Prefer reverting application images against a backward-compatible schema. For incompatible schema changes, restore the verified pre-release database and object snapshot into a separate deployment and reconcile any newer writes with the owner. Switch routing only after synthetic access and renewal checks pass. Never downgrade a populated production database to diagnose a failure.
