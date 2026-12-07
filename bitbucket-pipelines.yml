@@ -1,0 +1,77 @@
+definitions:
+  services:
+    postgres:
+      image: postgres:16-bookworm
+      variables:
+        POSTGRES_USER: lifeguard
+        POSTGRES_DB: test_lifeguard
+        POSTGRES_PASSWORD: $CI_POSTGRES_PASSWORD
+  steps:
+    - step: &api
+        name: API, schema and defensive code checks
+        image: python:3.12-bookworm
+        caches: [pip]
+        services: [postgres]
+        script:
+          - apt-get update && apt-get install -y --no-install-recommends tesseract-ocr
+          - pip install -r backend/requirements.txt
+          - pip install ruff==0.12.10 bandit==1.8.6 pip-audit==2.9.0 detect-secrets==1.5.0
+          - ruff check --select E9,F63,F7,F82 backend database tests scripts
+          - bandit -r backend/api backend/worker -lll
+          - detect-secrets scan --all-files --exclude-files '(^|/)(\.git|node_modules|\.next|\.venv)/' > /tmp/secret-scan.json
+          - python -c "import json,sys; sys.exit(bool(json.load(open('/tmp/secret-scan.json'))['results']))"
+          - pip-audit -r backend/requirements.txt
+          - export DATABASE_URL="postgresql+psycopg://lifeguard:${CI_POSTGRES_PASSWORD}@127.0.0.1:5432/test_lifeguard"
+          - python -m alembic upgrade head
+          - python -m alembic current
+          - python -m alembic check
+          - export TEST_POSTGRES_URL="$DATABASE_URL"
+          - python -m pytest -q
+    - step: &web
+        name: Frontend checks and production build
+        image: node:22-bookworm
+        caches: [node]
+        script:
+          - cd frontend
+          - npm ci
+          - npm audit --audit-level=high
+          - npm run lint
+          - npm run typecheck
+          - npm run test
+          - npm run build
+    - step: &release
+        name: Validate deployment manifest and package inputs
+        image: python:3.12-bookworm
+        script:
+          - python -c "import glob,tomllib; [tomllib.load(open(f,'rb')) for f in glob.glob('infrastructure/railway-*.toml')]"
+          - test -s infrastructure/api.Dockerfile
+          - test -s infrastructure/web.Dockerfile
+          - test -s docker-compose.yml
+pipelines:
+  default:
+    - parallel:
+        - step: *api
+        - step: *web
+    - step: *release
+  custom:
+    browser-acceptance:
+      - step:
+          name: Chromium user journeys on PostgreSQL
+          image: python:3.12-bookworm
+          caches: [pip]
+          services: [postgres]
+          script:
+            - apt-get update && apt-get install -y --no-install-recommends tesseract-ocr
+            - pip install -r backend/requirements.txt nodeenv==1.9.1
+            - nodeenv --node=22.20.0 /tmp/browser-node
+            - export PATH="/tmp/browser-node/bin:$PATH"
+            - export DATABASE_URL="postgresql+psycopg://lifeguard:${CI_POSTGRES_PASSWORD}@127.0.0.1:5432/test_lifeguard"
+            - python -m alembic upgrade head
+            - python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8100 >/tmp/api.log 2>&1 &
+            - python -m backend.worker.main >/tmp/worker.log 2>&1 &
+            - cd frontend && npm ci && npx playwright install --with-deps chromium
+            - npm run build && npm run start -- --port 3000 >/tmp/web.log 2>&1 &
+            - python ../scripts/wait_http.py http://127.0.0.1:3000/api/v1/ready 240
+            - npm run e2e
+          artifacts:
+            - frontend/test-results/**
